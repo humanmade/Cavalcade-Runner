@@ -283,10 +283,23 @@ class Runner {
 			2 => [ 'pipe', 'w' ],
 		];
 		$env = null;
-		if ( PHP_VERSION_ID >= 70100 && getenv( 'CAVALCADE_JOB_DD_TRACE' ) === 'true' ) {
-			// Opt in only for the job process, preserving its inherited environment.
-			$env = getenv();
-			$env['DD_TRACE_CLI_ENABLED'] = 'true';
+		// getenv() without a name is available from PHP 7.1.
+		if ( PHP_VERSION_ID >= 70100 ) {
+			$inherited = getenv();
+			$prefix = 'CAVALCADE_JOB_ENV_';
+			foreach ( $inherited as $name => $value ) {
+				if ( strpos( $name, $prefix ) !== 0 ) {
+					continue;
+				}
+				$job_name = substr( $name, strlen( $prefix ) );
+				if ( ! preg_match( '/\A[A-Za-z_][A-Za-z0-9_]*\z/', $job_name ) ) {
+					continue;
+				}
+				if ( $env === null ) {
+					$env = $inherited;
+				}
+				$env[ $job_name ] = $value;
+			}
 		}
 		$process = proc_open( $command, $spec, $pipes, $cwd, $env );
 
