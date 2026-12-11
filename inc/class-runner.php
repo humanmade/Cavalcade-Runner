@@ -282,7 +282,13 @@ class Runner {
 			// stderr
 			2 => [ 'pipe', 'w' ],
 		];
-		$process = proc_open( $command, $spec, $pipes, $cwd );
+		$env = null;
+		if ( PHP_VERSION_ID >= 70100 && getenv( 'CAVALCADE_JOB_DD_TRACE' ) === 'true' ) {
+			// Opt in only for the job process, preserving its inherited environment.
+			$env = getenv();
+			$env['DD_TRACE_CLI_ENABLED'] = 'true';
+		}
+		$process = proc_open( $command, $spec, $pipes, $cwd, $env );
 
 		if ( ! is_resource( $process ) ) {
 			// Set the job to failed as we don't know if the process was able to run the job.
