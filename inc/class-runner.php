@@ -282,7 +282,26 @@ class Runner {
 			// stderr
 			2 => [ 'pipe', 'w' ],
 		];
-		$process = proc_open( $command, $spec, $pipes, $cwd );
+		$env = null;
+		// getenv() without a name is available from PHP 7.1.
+		if ( PHP_VERSION_ID >= 70100 ) {
+			$inherited = getenv();
+			$prefix = 'CAVALCADE_JOB_ENV_';
+			foreach ( $inherited as $name => $value ) {
+				if ( strpos( $name, $prefix ) !== 0 ) {
+					continue;
+				}
+				$job_name = substr( $name, strlen( $prefix ) );
+				if ( ! preg_match( '/\A[A-Za-z_][A-Za-z0-9_]*\z/', $job_name ) ) {
+					continue;
+				}
+				if ( $env === null ) {
+					$env = $inherited;
+				}
+				$env[ $job_name ] = $value;
+			}
+		}
+		$process = proc_open( $command, $spec, $pipes, $cwd, $env );
 
 		if ( ! is_resource( $process ) ) {
 			// Set the job to failed as we don't know if the process was able to run the job.
